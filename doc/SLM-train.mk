@@ -98,23 +98,26 @@ lexicon3: ${DICT_FILE} ${TSLM3_FILE}
 
 tmp_clean:
 	rm -f *.tmp ${IDS_FILE}
-	rm -f ${BIGRAM_STAT} ${SLM2_RAW_FILE}
-	rm -f ${TRIGRAM_STAT} ${SLM3_RAW_FILE}
+	rm -f ${BIGRAM_STAT_FILE} ${SLM2_RAW_FILE}
+	rm -f ${TRIGRAM_STAT_FILE} ${SLM3_RAW_FILE}
 
 mmseg_bigram: mmseg_ids slm2_info
 mmseg_trigram: mmseg_ids slm3_info
 slm_bigram: slm2_ids slm2_info
 slm_trigram: slm3_ids slm3_info
 
+# The last slm_* pass re-segments the corpus after the SLM was built, so the
+# final step rebuilds the SLM; export the ARPA file there too, or it would be
+# one iteration behind the binary model.
 bootstrap2:
 	make mmseg_bigram
 	make slm_bigram
 	make slm_bigram
-	make lexicon2
+	make slm2_info lexicon2
 
 bootstrap3:
 	make mmseg_trigram
 	make slm_trigram
 	make slm_trigram
-	make lexicon3
+	make slm3_info lexicon3
 

@@ -1,8 +1,10 @@
 #!/usr/bin/@MAKE@ -f
 # -*- mode: makefile; indent-tabs-mode: t -*- vim:noet:ts=4
 
-# downloads.sourceforge.net redirects to a working mirror.  To force a specific
-# one, override DL_ROOT, e.g. https://<mirror>.dl.sourceforge.net/open-gram
+# The data files are kept in the release/ directory of the open-gram
+# repository on GitHub. The newest dict.utf8 and lm_sc.3gm.arpa by date are
+# downloaded. To use another copy, override OG_REPO or OG_BRANCH, e.g.
+#   sunpinyin-dictgen OG_REPO=yourname/open-gram
 
 WGET = @WGET@
 TAR = @TAR@
@@ -10,13 +12,15 @@ W3M = @W3M@
 ENDIANNESS = @ENDIANNESS@
 DATA_DIR = @DATADIR@/sunpinyin
 
-DL_LIST = https://sourceforge.net/projects/open-gram/files/
-DL_ROOT = https://downloads.sourceforge.net/project/open-gram
+OG_REPO = sunpinyin/open-gram
+OG_BRANCH = master
+DL_LIST = https://api.github.com/repos/${OG_REPO}/contents/release?ref=${OG_BRANCH}
+DL_ROOT = https://raw.githubusercontent.com/${OG_REPO}/${OG_BRANCH}/release
 DICT_PAT = 'dict\.utf8-[0-9]\+.tar.bz2'
 SLM_PAT = 'lm_sc\.3gm\.arpa-[0-9]\+.tar.bz2'
 
-DICT_AR = $(shell ${W3M} ${DL_LIST} | grep -o ${DICT_PAT} | sort -u | tail -n 1)
-SLM_AR = $(shell ${W3M} ${DL_LIST} | grep -o ${SLM_PAT} | sort -u | tail -n 1)
+DICT_AR = $(shell ${W3M} '${DL_LIST}' | grep -o ${DICT_PAT} | sort -u | tail -n 1)
+SLM_AR = $(shell ${W3M} '${DL_LIST}' | grep -o ${SLM_PAT} | sort -u | tail -n 1)
 
 all: install
 

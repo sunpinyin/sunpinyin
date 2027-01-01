@@ -161,6 +161,7 @@ man1s = [
 docs = [
     'doc/README',
     'doc/SLM-train.mk',
+    'doc/SLM-train.md',
     'doc/SLM-inst.mk',
     ]
 

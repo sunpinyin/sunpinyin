@@ -25,6 +25,6 @@ For training a new language model
 
 See `SLM-train.md' in this directory.
 
-[1] https://sourceforge.net/projects/open-gram/files/
+[1] https://github.com/sunpinyin/open-gram/tree/master/release
 
 -*- indent-tabs-mode: nil -*- vim:et:ts=4

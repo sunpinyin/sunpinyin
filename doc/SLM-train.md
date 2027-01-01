@@ -14,7 +14,10 @@ Build SunPinyin and make sure the tools (`mmseg`, `slmbuild`, ...) are in
     ln -s /path/to/dict.utf8 dict.utf8        # lexicon, from open-gram
     ln -s /path/to/corpus.utf8 corpus.utf8    # plain UTF-8 text
     export LC_ALL=C.UTF-8
-    make bootstrap3
+    make JOBS=4 bootstrap3
+
+`JOBS` splits the corpus at line boundaries and segments the parts in
+parallel; the result does not depend on it. It needs GNU `split`.
 
 A UTF-8 locale is mandatory. With `LC_ALL=C`, `mmseg` aborts with
 `File read error` and an uncaught exception.
@@ -44,6 +47,11 @@ about 1 GB of disk for intermediate files.
 | 4 | `slmprune` | `lm_sc.3gm` | Entropy-based pruning. `R 100000 2500000 1000000` is the number of uni-, bi- and trigrams to keep |
 | 5 | `slmthread` | `lm_sc.t3g` | Threaded, quantised model used at run time |
 | 6 | `slmseg` | `lm_sc.ids` | Re-segments the corpus with the model from step 5 |
+
+Step 1 leaves every span with an overlap ambiguity out of the first model:
+10-15% of the characters of a typical corpus, frequent phrases such as 我们的
+and 就可以 among them. Step 6 segments those spans with the model, so they are
+back from the second model on.
 
 `bootstrap3` runs steps 1-4, then twice runs 5-6 and rebuilds the model, and
 finally exports `lm_sc.3gm.arpa` and `pydict_sc.bin` from the last model.

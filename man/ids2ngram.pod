@@ -37,7 +37,9 @@ Specify the result idngram file, e.g. the array of [id1, ..., idN, freq]
 
 =item B<-p>, B<--para> I<N>
 
-Specify the maximum n-gram items per paragraph. B<ids2ngram> writes to the temporary file on a per-paragraph basis. Every time it writes a paragraph out, it frees the corresponding memory allocated for it. When your computer system permits, a higher I<N> is suggested. This can speed up the processing speed because of less I/O.
+Specify the number of n-grams per paragraph. B<ids2ngram> sorts and counts each paragraph of I<N> n-grams in memory, at 8 bytes per n-gram, writes it to the temporary file and merges the paragraphs at the end. A larger I<N> means fewer paragraphs to merge.
+
+Word ids must fit in 21 bits.
 
 
 =back
@@ -45,7 +47,7 @@ Specify the maximum n-gram items per paragraph. B<ids2ngram> writes to the tempo
 
 =head1 EXAMPLE
 
-Following example will use three input idstream file idsfile[1,2,3] to generate the idngram file all.id3gram. Each para (internal map size or hash size) would be 1024000, using swap file for temp result. All temp para result would eventually be merged to got the final result.
+Following example will use three input idstream file idsfile[1,2,3] to generate the idngram file all.id3gram. Each para would hold 1024000 n-grams, using swap file for temp result. All temp para result would eventually be merged to got the final result.
 
 B<ids2ngram -n 3 -s /tmp/swap -o all.id3gram -p 1024000 idsfile1 idsfile2 idsfile3>
 

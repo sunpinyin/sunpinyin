@@ -1,11 +1,8 @@
 #!/usr/bin/@MAKE@ -f
 # -*- mode: makefile; indent-tabs-mode: t -*- vim:noet:ts=4
 
-# In case of problems, try replacing `jaist' in ${DL_HOST} with one of these
-# (copied from <https://sourceforge.net/p/forge/documentation/Mirrors/>):
-#   astuteinternet ayera cfhcable cytranet excellmedia freefr gigenet
-#   iweb jaist kent liquidtelecom nchc netcologne netix newcontinuum
-#   phoenixnap razaoinfo superb-dca2 superb-sea2 svwh ufpr versaweb
+# downloads.sourceforge.net redirects to a working mirror.  To force a specific
+# one, override DL_ROOT, e.g. https://<mirror>.dl.sourceforge.net/open-gram
 
 WGET = @WGET@
 TAR = @TAR@
@@ -14,8 +11,7 @@ ENDIANNESS = @ENDIANNESS@
 DATA_DIR = @DATADIR@/sunpinyin
 
 DL_LIST = https://sourceforge.net/projects/open-gram/files/
-DL_HOST = https://jaist.dl.sourceforge.net
-DL_ROOT = ${DL_HOST}/open-gram
+DL_ROOT = https://downloads.sourceforge.net/project/open-gram
 DICT_PAT = 'dict\.utf8-[0-9]\+.tar.bz2'
 SLM_PAT = 'lm_sc\.3gm\.arpa-[0-9]\+.tar.bz2'
 

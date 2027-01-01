@@ -48,7 +48,10 @@
 #endif
 
 #include <stdio.h>
-#include <map>
+#include <stdint.h>
+#include <stdlib.h>
+#include <errno.h>
+#include <string.h>
 #include <vector>
 #include <algorithm>
 #include <climits>
@@ -57,18 +60,34 @@
 #include "idngram.h"
 #include "idngram_merge.h"
 
+/*
+ * An n-gram is packed into one 64-bit key, ID_BITS per word, first word in
+ * the highest bits, so that sorting the keys sorts the n-grams in the order
+ * of CSIM_Idngram::operator<. Each para is sorted and run-length counted,
+ * and the paras are merged afterwards.
+ */
+static const int ID_BITS = 21;
+static const uint64_t ID_MASK = (uint64_t(1) << ID_BITS) - 1;
+
 template<int N>
 void
-WriteOut(FILE* out, std::map<CSIM_Idngram<N>, unsigned int> & map)
+WriteOut(FILE* out, std::vector<uint64_t>& keys)
 {
-    typedef typename std::map<CSIM_Idngram<N>,
-                              unsigned int>::iterator TMapIterator;
-    TMapIterator its = map.begin(), ite = map.end();
-    for (; its != ite; ++its) {
-        fwrite(its->first.ids, sizeof(TSIMWordId), N, out);
-        fwrite(&(its->second), sizeof(unsigned int), 1, out);
+    std::sort(keys.begin(), keys.end());
+    for (size_t i = 0, n = keys.size(); i < n; ) {
+        size_t j = i + 1;
+        while (j < n && keys[j] == keys[i])
+            ++j;
+        TSIMWordId ids[N];
+        for (int k = 0; k < N; ++k)
+            ids[k] = TSIMWordId((keys[i] >> (ID_BITS * (N - 1 - k))) & ID_MASK);
+        assert(j - i < UINT_MAX);
+        unsigned int freq = j - i;
+        fwrite(ids, sizeof(TSIMWordId), N, out);
+        fwrite(&freq, sizeof(unsigned int), 1, out);
+        i = j;
     }
-    map.clear();
+    keys.clear();
 }
 
 template<int N>
@@ -78,27 +97,34 @@ ProcessingRead(FILE *fp,
                std::vector<long>& para_offsets,
                size_t paraMax)
 {
-    typedef CSIM_Idngram<N> TNgram;
-    typedef typename std::map<CSIM_Idngram<N>, unsigned int> TMap;
+    std::vector<uint64_t> keys;
+    keys.reserve(paraMax);
 
-    TMap map;
-    TNgram ngram;
-
-    TSIMWordId* ids = ngram.ids;
-    fread(ids, sizeof(TSIMWordId), N - 1, fp);
-    while (fread(ids + N - 1, sizeof(TSIMWordId), 1, fp) == 1) {
-        assert(map[ngram] < UINT_MAX);
-        ++map[ngram];
-        if (map.size() >= paraMax) {
-            printf("."); fflush(stdout);
-            WriteOut(swap, map);
-            para_offsets.push_back(ftell(swap));
+    uint64_t key = 0;
+    int seen = 0;
+    TSIMWordId buf[65536];
+    size_t n;
+    while ((n = fread(buf, sizeof(TSIMWordId), 65536, fp)) > 0) {
+        for (size_t i = 0; i < n; ++i) {
+            if (uint64_t(buf[i]) > ID_MASK) {
+                fprintf(stderr, "\nword id %u does not fit in %d bits\n",
+                        unsigned(buf[i]), ID_BITS);
+                exit(101);
+            }
+            key = ((key << ID_BITS) | buf[i]) & ((uint64_t(1) << (ID_BITS * N)) - 1);
+            if (++seen < N)
+                continue;
+            keys.push_back(key);
+            if (keys.size() >= paraMax) {
+                printf("."); fflush(stdout);
+                WriteOut<N>(swap, keys);
+                para_offsets.push_back(ftell(swap));
+            }
         }
-        for (int i = 0; i < N - 1; ++i) ids[i] = ids[i + 1];
     }
-    if (map.size() > 0) {
+    if (keys.size() > 0) {
         printf("."); fflush(stdout);
-        WriteOut(swap, map);
+        WriteOut<N>(swap, keys);
         para_offsets.push_back(ftell(swap));
     }
 }
@@ -131,10 +157,10 @@ ShowUsage()
     printf("\t  -s swapfile        # intermedia temporary file\n");
     printf(
         "\t  -o outputfile      # result idngram file [id1, ... idN, freq]*\n");
-    printf("\t  -p para_size       # maximum ngram-items per para\n");
+    printf("\t  -p para_size       # n-grams sorted in memory at a time, 8 bytes each\n");
     printf("\nExample:\n");
     printf(
-        "   Following example will use three input idstream file idsfile[1,2,3] to generate the idngram file all.id3gram. Each para (internal map size or hash size) would be 1024000, using swap file for temp result. All temp para result would final be merged to got the final result.\n");
+        "   Following example will use three input idstream file idsfile[1,2,3] to generate the idngram file all.id3gram. Each para would hold 1024000 n-grams, using swap file for temp result. All temp para result would final be merged to got the final result.\n");
     printf(
         "\tids2idngram -n 3 -s /tmp/swap -o all.id3gram -p 1024000 idsfile1 idsfile2 idsfile3\n\n");
     exit(100);

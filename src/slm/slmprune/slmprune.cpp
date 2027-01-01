@@ -347,7 +347,7 @@ CSlmPruner::CalcDistance(int lvl, int* idx, TSIMWordId* hw)
         BOW = double(parent->bow);
 
     for (int i = 1; i < lvl; ++i)
-        PH *= getPr(i, hw + 1 + (lvl - i));
+        PH *= getPr(i, hw + 1);
     assert(PH <= 1.0 && PH > 0.0);
 
     if (lvl == N) {
